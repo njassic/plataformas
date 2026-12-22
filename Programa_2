@@ -55,7 +55,7 @@ La consola debe mostrar los valores correspondientes a los desplazamientos de am
 
 Universidad del Valle. *Práctica #2: Programación concurrente en el procesador Nios V*. Curso Plataformas de Alto Desempeño.
 
-
+Code:
 
 
 #include <stdio.h>
