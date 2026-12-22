@@ -107,6 +107,18 @@ El informe incluirá, para cada uno de los seis programas:
 - Explicación del funcionamiento.
 - Resultados y evidencias de ejecución.
 
+### Videos
+
+A continuación, se presentan las evidencias audiovisuales de las pruebas realizadas en la tarjeta DE10-Standard durante el desarrollo del Laboratorio 2.
+
+**Video 1. Programa 4 – Funcionamiento de los indicadores LED**
+
+[Ver video 1 en YouTube](https://youtube.com/shorts/vw22VRP54v4)
+
+**Video 2. Programa 6 – Actividad del display de siete segmentos**
+
+[Ver video 2 en YouTube](https://youtube.com/shorts/aL3NtLGte2A)
+
 ## 8. Referencia
 
 Velasco Medina, J. y Rentería Mejía, C. P. *Práctica #2: Programación concurrente en el procesador Nios V*. Escuela de Ingeniería Eléctrica y Electrónica, Universidad del Valle.
