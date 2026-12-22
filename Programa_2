@@ -1,0 +1,56 @@
+# Programa 2: Desplazamiento de bits con tareas concurrentes
+
+## Descripción
+
+Este programa implementa dos tareas concurrentes sobre el procesador Nios V utilizando MicroC/OS-II. Cada tarea realiza desplazamientos de bits en direcciones opuestas y muestra los valores obtenidos en la consola mediante `printf()`.
+
+## Objetivos
+
+- Implementar dos tareas concurrentes en MicroC/OS-II.
+- Utilizar desplazamientos de bits hacia la izquierda y hacia la derecha.
+- Observar la ejecución concurrente de las tareas.
+- Identificar el efecto de los retardos sobre la ejecución de cada tarea.
+
+## Funcionamiento
+
+### Task1
+- Inicia con el valor 1.
+- Desplaza el bit hacia la izquierda hasta alcanzar 128.
+- Imprime los valores durante la secuencia.
+- Al finalizar, espera 20 ms antes de repetir el proceso.
+
+### Task2
+- Inicia con el valor 128.
+- Desplaza el bit hacia la derecha hasta alcanzar 1.
+- Imprime los valores durante la secuencia.
+- Al finalizar, espera 4 ms antes de repetir el proceso.
+
+## Configuración
+
+- Procesador: Nios V.
+- Sistema operativo: MicroC/OS-II.
+- Memoria SRAM: 300.000 bytes.
+- Tareas: dos tareas concurrentes.
+- Prioridades: 1 y 2.
+- Tamaño de pila: 2048.
+
+## Ejecución y verificación
+
+1. Crear la aplicación de software para el sistema Nios V.
+2. Incorporar el archivo `desplazamiento_bits.c`.
+3. Configurar el BSP con MicroC/OS-II.
+4. Compilar el proyecto.
+5. Ejecutar el programa en la plataforma Nios V.
+6. Abrir la consola `niosv-shell` y observar los mensajes de ambas tareas.
+
+## Resultado esperado
+
+La consola debe mostrar los valores correspondientes a los desplazamientos de ambas tareas. Debido a que se ejecutan concurrentemente y tienen retardos diferentes, sus mensajes pueden intercalarse.
+
+## Archivo fuente
+
+`desplazamiento_bits.c`
+
+## Referencia
+
+Universidad del Valle. *Práctica #2: Programación concurrente en el procesador Nios V*. Curso Plataformas de Alto Desempeño.
