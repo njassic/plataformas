@@ -1,0 +1,158 @@
+# Programa 6. Lectura de switches y desplazamiento en displays con mutex
+
+## 1. Descripción
+
+Este programa implementa tres tareas concurrentes en el procesador Nios V utilizando el sistema operativo de tiempo real MicroC/OS-II.
+
+Cada tarea lee el estado de un grupo de tres switches de la tarjeta DE10-Standard. El valor binario obtenido se representa en los displays de siete segmentos, desplazándose desde HEX0 hasta HEX5.
+
+Se utiliza un mutex para controlar el acceso compartido a los seis displays y evitar que varias tareas modifiquen simultáneamente su visualización.
+
+## 2. Objetivos
+
+- Implementar tres tareas concurrentes en MicroC/OS-II.
+- Leer grupos independientes de switches de la tarjeta DE10-Standard.
+- Convertir valores binarios en representaciones para displays de siete segmentos.
+- Desplazar un valor desde HEX0 hasta HEX5.
+- Utilizar un mutex para controlar el acceso exclusivo a los displays.
+- Observar la ejecución concurrente mediante mensajes en la consola JTAG UART.
+
+## 3. Asignación de switches y tiempos
+
+| Tarea | Switches | Desplazamiento | Espera después de HEX5 |
+|---|---|---|---|
+| Task1 | SW2, SW1, SW0 | HEX0 a HEX5 | 20 segundos |
+| Task2 | SW5, SW4, SW3 | HEX0 a HEX5 | 10 segundos |
+| Task3 | SW8, SW7, SW6 | HEX0 a HEX5 | 1 segundo |
+
+Cada tarea realiza un desplazamiento cada segundo.
+
+## 4. Funcionamiento de las tareas
+
+### Task1
+
+Lee los switches 2, 1 y 0. El valor binario obtenido se desplaza desde HEX0 hasta HEX5. Después de completar el recorrido, espera 20 segundos antes de repetir el proceso.
+
+### Task2
+
+Lee los switches 5, 4 y 3. El valor obtenido se desplaza desde HEX0 hasta HEX5. Después de completar el recorrido, espera 10 segundos.
+
+### Task3
+
+Lee los switches 8, 7 y 6. El valor obtenido se desplaza desde HEX0 hasta HEX5. Después de completar el recorrido, espera 1 segundo.
+
+En cada posición se imprime en la consola el identificador de la tarea correspondiente.
+
+## 5. Implementación del mutex
+
+Se utiliza `OSMutexCreate()` para crear el mutex.
+
+Las funciones principales son:
+
+- `OSMutexPend()`: solicita acceso exclusivo a los displays.
+- `OSMutexPost()`: libera el recurso compartido.
+
+El mutex protege el recorrido completo desde HEX0 hasta HEX5, incluyendo los retardos. Así, una tarea termina su recorrido antes de que otra pueda modificar los displays.
+
+## 6. Control de los displays
+
+Se utiliza una tabla de codificación para representar los valores de 0 a 7 en los displays de siete segmentos.
+
+La función `clear_displays()` apaga los seis displays antes de actualizar la posición correspondiente.
+
+La función `show_value()` presenta el valor en el display seleccionado, manteniendo apagados los demás.
+
+La codificación incluida supone displays activos en bajo, como los de la DE10-Standard. Debe verificarse con el diseño de hardware.
+
+## 7. Hardware y periféricos
+
+- Tarjeta FPGA DE10-Standard.
+- Procesador Nios V.
+- Nueve switches de entrada.
+- Seis displays de siete segmentos.
+- Periférico STDOUT mediante JTAG UART.
+- Sistema operativo MicroC/OS-II.
+
+Los nombres `SWITCHES_BASE`, `HEX0_BASE`, `HEX1_BASE`, `HEX2_BASE`, `HEX3_BASE`, `HEX4_BASE` y `HEX5_BASE` deben coincidir con los definidos en `system.h`.
+
+## 8. Código fuente
+
+Archivo: `mutex_switches_displays.c`
+
+```c
+#include <stdio.h>
+#include "includes.h"
+#include "system.h"
+#include "altera_avalon_pio_regs.h"
+
+#define TASK_STACKSIZE 2048
+
+#define MUTEX_PRIORITY 1
+#define TASK1_PRIORITY 2
+#define TASK2_PRIORITY 3
+#define TASK3_PRIORITY 4
+
+#define NUM_DISPLAYS 6
+
+OS_STK task1_stk[TASK_STACKSIZE];
+OS_STK task2_stk[TASK_STACKSIZE];
+OS_STK task3_stk[TASK_STACKSIZE];
+
+OS_EVENT *display_mutex;
+
+const unsigned char hex_table[8] =
+{
+    0x40, 0x79, 0x24, 0x30,
+    0x19, 0x12, 0x02, 0x78
+};
+
+const unsigned int hex_bases[NUM_DISPLAYS] =
+{
+    HEX0_BASE, HEX1_BASE, HEX2_BASE,
+    HEX3_BASE, HEX4_BASE, HEX5_BASE
+};
+
+typedef struct
+{
+    unsigned int switch_shift;
+    unsigned int task_number;
+    unsigned int final_delay;
+} task_parameters;
+
+task_parameters parameters1 = {0, 1, 20};
+task_parameters parameters2 = {3, 2, 10};
+task_parameters parameters3 = {6, 3, 1};
+
+void clear_displays(void)
+{
+    unsigned int i;
+
+    for (i = 0; i < NUM_DISPLAYS; i++)
+    {
+        IOWR_ALTERA_AVALON_PIO_DATA(hex_bases[i], 0x7F);
+    }
+}
+
+void show_value(unsigned int position, unsigned char value)
+{
+    clear_displays();
+
+    IOWR_ALTERA_AVALON_PIO_DATA(
+        hex_bases[position],
+        hex_table[value]
+    );
+}
+
+void execute_task(void *pdata)
+{
+    task_parameters *params;
+    unsigned int switches;
+    unsigned char value;
+    unsigned int position;
+    INT8U err;
+
+    params = (task_parameters *)pdata;
+
+    while (1)
+    {
+        switches = IORD_ALTERA_AVALON_PIO
