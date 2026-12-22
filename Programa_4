@@ -1,0 +1,210 @@
+# Programa 4. Desplazamiento de bits en los LED utilizando semáforos
+
+## Descripción
+
+Este programa implementa dos tareas concurrentes en el procesador Nios V mediante MicroC/OS-II. Cada tarea realiza desplazamientos de bits en sentidos opuestos y utiliza los ocho LED de la tarjeta DE10-Standard para representar visualmente los valores.
+
+Se incorpora un semáforo para controlar el acceso exclusivo al periférico de salida, evitando que las dos tareas modifiquen simultáneamente el estado de los LED.
+
+## Objetivos
+
+- Controlar los ocho LED de la tarjeta DE10-Standard desde el procesador Nios V.
+- Implementar desplazamientos de bits hacia la izquierda y hacia la derecha.
+- Utilizar semáforos para controlar el acceso compartido al periférico.
+- Configurar retardos de un segundo entre desplazamientos y tiempos de espera diferentes para cada tarea.
+
+## Funcionamiento
+
+### Task1
+
+- Inicia con el valor 1.
+- Desplaza el bit hacia la izquierda hasta alcanzar 128.
+- Actualiza los LED y muestra el valor por consola.
+- Espera un segundo entre desplazamientos.
+- Apaga los LED y espera 10 segundos antes de repetir.
+
+### Task2
+
+- Inicia con el valor 128.
+- Desplaza el bit hacia la derecha hasta alcanzar 1.
+- Actualiza los LED y muestra el valor por consola.
+- Espera un segundo entre desplazamientos.
+- Apaga los LED y espera un segundo antes de repetir.
+
+## Control de acceso
+
+Se utiliza `OSSemCreate(1)` para crear el semáforo. Las tareas solicitan el recurso mediante `OSSemPend()` y lo liberan mediante `OSSemPost()`.
+
+El semáforo protege la secuencia completa de cada tarea, incluyendo los retardos entre desplazamientos.
+
+## Hardware y configuración
+
+- Tarjeta DE10-Standard.
+- Procesador Nios V.
+- Periférico PIO de ocho bits conectado a los LED.
+- Memoria SRAM configurada en 300.000 bytes.
+
+El nombre del periférico utilizado en el código es `LEDS_BASE`. Debe verificarse que coincida con la definición generada en `system.h`.
+
+## Verificación
+
+1. Compilar la aplicación y generar el BSP.
+2. Descargar y ejecutar el programa en la tarjeta.
+3. Observar el desplazamiento de los LED.
+4. Abrir `niosv-shell` para observar los mensajes de cada tarea.
+5. Comprobar los retardos y el comportamiento del semáforo.
+
+
+
+Code
+
+
+#include <stdio.h>
+#include "includes.h"
+#include "system.h"
+#include "altera_avalon_pio_regs.h"
+
+#define TASK_STACKSIZE 2048
+
+#define TASK1_PRIORITY 1
+#define TASK2_PRIORITY 2
+
+OS_STK task1_stk[TASK_STACKSIZE];
+OS_STK task2_stk[TASK_STACKSIZE];
+
+OS_EVENT *shared_sem;
+
+void task1(void *pdata);
+void task2(void *pdata);
+
+/* Task1: desplazamiento hacia la izquierda */
+void task1(void *pdata)
+{
+    unsigned char variable;
+    INT8U err;
+
+    while (1)
+    {
+        OSSemPend(shared_sem, 0, &err);
+
+        if (err == OS_NO_ERR)
+        {
+            variable = 1;
+
+            while (variable < 128)
+            {
+                IOWR_ALTERA_AVALON_PIO_DATA(LEDS_BASE, variable);
+
+                printf("Valor: %u - Task1\n",
+                       (unsigned int)variable);
+
+                OSTimeDlyHMSM(0, 0, 1, 0);
+
+                variable = variable << 1;
+            }
+
+            IOWR_ALTERA_AVALON_PIO_DATA(LEDS_BASE, variable);
+
+            printf("Valor: %u - Task1\n",
+                   (unsigned int)variable);
+
+            OSTimeDlyHMSM(0, 0, 1, 0);
+
+            IOWR_ALTERA_AVALON_PIO_DATA(LEDS_BASE, 0);
+
+            OSSemPost(shared_sem);
+        }
+
+        OSTimeDlyHMSM(0, 0, 10, 0);
+    }
+}
+
+/* Task2: desplazamiento hacia la derecha */
+void task2(void *pdata)
+{
+    unsigned char variable;
+    INT8U err;
+
+    while (1)
+    {
+        OSSemPend(shared_sem, 0, &err);
+
+        if (err == OS_NO_ERR)
+        {
+            variable = 128;
+
+            while (variable > 1)
+            {
+                IOWR_ALTERA_AVALON_PIO_DATA(LEDS_BASE, variable);
+
+                printf("Valor: %u - Task2\n",
+                       (unsigned int)variable);
+
+                OSTimeDlyHMSM(0, 0, 1, 0);
+
+                variable = variable >> 1;
+            }
+
+            IOWR_ALTERA_AVALON_PIO_DATA(LEDS_BASE, variable);
+
+            printf("Valor: %u - Task2\n",
+                   (unsigned int)variable);
+
+            OSTimeDlyHMSM(0, 0, 1, 0);
+
+            IOWR_ALTERA_AVALON_PIO_DATA(LEDS_BASE, 0);
+
+            OSSemPost(shared_sem);
+        }
+
+        OSTimeDlyHMSM(0, 0, 1, 0);
+    }
+}
+
+int main(void)
+{
+    OSInit();
+
+    /* Inicializar los LED apagados */
+    IOWR_ALTERA_AVALON_PIO_DATA(LEDS_BASE, 0);
+
+    /* Crear semáforo */
+    shared_sem = OSSemCreate(1);
+
+    if (shared_sem == NULL)
+    {
+        printf("Error al crear el semaforo\n");
+        return -1;
+    }
+
+    OSTaskCreateExt(
+        task1,
+        NULL,
+        &task1_stk[TASK_STACKSIZE - 1],
+        TASK1_PRIORITY,
+        TASK1_PRIORITY,
+        task1_stk,
+        TASK_STACKSIZE,
+        NULL,
+        0
+    );
+
+    OSTaskCreateExt(
+        task2,
+        NULL,
+        &task2_stk[TASK_STACKSIZE - 1],
+        TASK2_PRIORITY,
+        TASK2_PRIORITY,
+        task2_stk,
+        TASK_STACKSIZE,
+        NULL,
+        0
+    );
+
+    OSStart();
+
+    return 0;
+}
+
+
+**Nota:** el código debe validarse con los nombres y conexiones reales de los periféricos del diseño de hardware.
