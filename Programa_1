@@ -1,0 +1,43 @@
+# Programa 1: Ejecución de MicroC/OS-II en Nios V
+
+## 1. Descripción
+
+Este programa constituye la primera aplicación del Laboratorio 2. Su propósito es ejecutar el sistema operativo de tiempo real MicroC/OS-II sobre el procesador Nios V implementado en la FPGA de la tarjeta DE10-Standard.
+
+El programa `hello_ucosii_2.c` sirve como plantilla para los siguientes ejercicios, en los cuales se incorporan tareas concurrentes y mecanismos de sincronización.
+
+## 2. Objetivos
+
+- Configurar el entorno de desarrollo para aplicaciones Nios V con MicroC/OS-II.
+- Generar el Board Support Package (BSP).
+- Crear y ejecutar la aplicación en lenguaje C.
+- Verificar el funcionamiento del programa mediante Nios V Command Shell.
+
+## 3. Configuración requerida
+
+- Procesador Nios V.
+- Tarjeta DE10-Standard.
+- Sistema operativo MicroC/OS-II.
+- Board Support Package (BSP) configurado.
+- Memoria SRAM de 300.000 bytes, según la guía de laboratorio.
+
+## 4. Archivo fuente
+
+`hello_ucosii_2.c`
+
+## 5. Procedimiento de ejecución
+
+1. Configurar el hardware del procesador Nios V siguiendo el diseño del primer programa del Laboratorio 1.
+2. Generar el BSP para utilizar MicroC/OS-II.
+3. Crear la aplicación de software utilizando `hello_ucosii_2.c`.
+4. Compilar la aplicación.
+5. Ejecutar el programa en el procesador Nios V.
+6. Verificar la salida mediante Nios V Command Shell.
+
+## 6. Evidencias
+
+Las capturas de pantalla y los resultados de ejecución se incorporarán cuando se realice la prueba del programa.
+
+## 7. Resultado esperado
+
+Comprobar que el sistema MicroC/OS-II se ejecuta correctamente en el procesador Nios V y que la aplicación puede iniciar sus tareas.
