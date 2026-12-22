@@ -1,0 +1,178 @@
+# Programa 3. Desplazamiento de bits con semáforos
+
+## Descripción
+
+En este programa se implementa programación concurrente en el procesador Nios V mediante MicroC/OS-II. Se utilizan dos tareas que realizan desplazamientos de bits en sentidos opuestos y un semáforo para controlar el acceso al recurso compartido de salida por consola.
+
+El objetivo es evitar que las impresiones de ambas tareas se mezclen durante la ejecución de sus respectivas secuencias.
+
+## Objetivos
+
+- Implementar dos tareas concurrentes en MicroC/OS-II.
+- Utilizar un semáforo para controlar el acceso exclusivo a un recurso compartido.
+- Ejecutar secuencias de desplazamiento de bits hacia la izquierda y hacia la derecha.
+- Observar el comportamiento de las tareas mediante la consola Nios V.
+
+## Funcionamiento
+
+### Task1: desplazamiento hacia la izquierda
+
+- Inicializa una variable `unsigned char` con el valor 1.
+- Desplaza los bits hacia la izquierda hasta alcanzar el valor 128.
+- Imprime el valor obtenido y el identificador de la tarea.
+- Libera el semáforo y espera 20 ms antes de repetir el ciclo.
+
+### Task2: desplazamiento hacia la derecha
+
+- Inicializa una variable `unsigned char` con el valor 128.
+- Desplaza los bits hacia la derecha hasta alcanzar el valor 1.
+- Imprime el valor obtenido y el identificador de la tarea.
+- Libera el semáforo y espera 4 ms antes de repetir el ciclo.
+
+## Implementación del semáforo
+
+Se utiliza `OSSemCreate(1)` para crear un semáforo inicialmente disponible.
+
+Las funciones principales son:
+
+- `OSSemPend()`: solicita el acceso al recurso compartido.
+- `OSSemPost()`: libera el recurso compartido.
+
+El semáforo protege la secuencia completa de desplazamientos e impresiones de cada tarea. De esta manera, una tarea debe terminar su secuencia antes de que la otra pueda comenzar la suya.
+
+## Configuración del hardware
+
+Se utiliza el diseño de hardware del procesador Nios V correspondiente a la práctica, con la memoria SRAM configurada en 300.000 bytes, de acuerdo con la guía del laboratorio.
+
+## Verificación
+
+1. Generar el BSP y compilar la aplicación.
+2. Ejecutar el programa en el procesador Nios V.
+3. Abrir la consola `niosv-shell`.
+4. Observar los valores impresos por Task1 y Task2.
+5. Verificar que las secuencias de cada tarea no se intercalen.
+
+
+
+
+Code
+
+
+#include <stdio.h>
+#include "includes.h"
+
+#define TASK_STACKSIZE 2048
+
+#define TASK1_PRIORITY 1
+#define TASK2_PRIORITY 2
+
+OS_STK task1_stk[TASK_STACKSIZE];
+OS_STK task2_stk[TASK_STACKSIZE];
+
+OS_EVENT *shared_sem;
+
+void task1(void *pdata);
+void task2(void *pdata);
+
+/* Tarea 1: desplazamiento hacia la izquierda */
+void task1(void *pdata)
+{
+    unsigned char variable;
+    INT8U err;
+
+    while (1)
+    {
+        OSSemPend(shared_sem, 0, &err);
+
+        if (err == OS_NO_ERR)
+        {
+            variable = 1;
+
+            while (variable < 128)
+            {
+                variable = variable << 1;
+                printf("Valor: %u - Task1\n",
+                       (unsigned int)variable);
+            }
+
+            OSSemPost(shared_sem);
+        }
+
+        OSTimeDlyHMSM(0, 0, 0, 20);
+    }
+}
+
+/* Tarea 2: desplazamiento hacia la derecha */
+void task2(void *pdata)
+{
+    unsigned char variable;
+    INT8U err;
+
+    while (1)
+    {
+        OSSemPend(shared_sem, 0, &err);
+
+        if (err == OS_NO_ERR)
+        {
+            variable = 128;
+
+            while (variable > 1)
+            {
+                variable = variable >> 1;
+                printf("Valor: %u - Task2\n",
+                       (unsigned int)variable);
+            }
+
+            printf("Valor: 1 - Task2\n");
+
+            OSSemPost(shared_sem);
+        }
+
+        OSTimeDlyHMSM(0, 0, 0, 4);
+    }
+}
+
+int main(void)
+{
+    OSInit();
+
+    /* Crear semáforo disponible inicialmente */
+    shared_sem = OSSemCreate(1);
+
+    if (shared_sem == NULL)
+    {
+        printf("Error al crear el semaforo\n");
+        return -1;
+    }
+
+    OSTaskCreateExt(
+        task1,
+        NULL,
+        &task1_stk[TASK_STACKSIZE - 1],
+        TASK1_PRIORITY,
+        TASK1_PRIORITY,
+        task1_stk,
+        TASK_STACKSIZE,
+        NULL,
+        0
+    );
+
+    OSTaskCreateExt(
+        task2,
+        NULL,
+        &task2_stk[TASK_STACKSIZE - 1],
+        TASK2_PRIORITY,
+        TASK2_PRIORITY,
+        task2_stk,
+        TASK_STACKSIZE,
+        NULL,
+        0
+    );
+
+    OSStart();
+
+    return 0;
+}
+
+
+**Nota:** La implementación debe compilarse y probarse en el hardware configurado para confirmar su funcionamiento.
